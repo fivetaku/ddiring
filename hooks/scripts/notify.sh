@@ -240,7 +240,18 @@ fi
 # ── macOS 발화 ───────────────────────────────────────────────────
 if [ "$OS" = mac ]; then
   if [ "${DDIRING_SILENT:-0}" != "1" ]; then
-    afplay -v "${DDIRING_VOLUME:-0.2}" "${DDIRING_SOUND:-/System/Library/Sounds/Glass.aiff}" >/dev/null 2>&1 &
+    # 여러 세션이 거의 동시에 끝나면 소리가 겹쳐 커진다 — DDIRING_SOUND_GAP초(기본 2) 안의
+    # 두 번째 소리는 건너뛴다. mkdir는 원자적이라 동시에 들어와도 한 프로세스만 잡는다.
+    _lock="$HOME/.cache/ddiring/sound.lock"
+    mkdir -p "$HOME/.cache/ddiring" 2>/dev/null
+    # 죽은 잠금(30초 넘게 남은 것)만 정리 — 잠금이 실제로 있을 때만 나이를 잰다
+    if _mt=$(stat -f %m "$_lock" 2>/dev/null) && [ $(( $(date +%s) - _mt )) -gt 30 ]; then
+      rmdir "$_lock" 2>/dev/null
+    fi
+    if mkdir "$_lock" 2>/dev/null; then
+      afplay -v "${DDIRING_VOLUME:-0.2}" "${DDIRING_SOUND:-/System/Library/Sounds/Glass.aiff}" >/dev/null 2>&1 &
+      ( sleep "${DDIRING_SOUND_GAP:-2}"; rmdir "$_lock" 2>/dev/null ) >/dev/null 2>&1 &
+    fi
   fi
   BUNDLE="${__CFBundleIdentifier:-}"
   # -activate에 넘길 번들 ID는 형식 검증(예상 밖 문자면 미사용)
