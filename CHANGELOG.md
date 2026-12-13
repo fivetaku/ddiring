@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1 — 2026-12-13
+- **겹친 알림 소리 억제.** 여러 세션이 거의 동시에 끝나면 소리가 겹쳐 유독 크게 들렸다. 소리가 난 뒤 `DDIRING_SOUND_GAP`초(기본 2) 안에 들어온 소리는 건너뛰고, 배너는 세션마다 그대로 띄운다.
+
 ## 0.3.0 — 2026-11-23
 - **Codex에서도 같은 스킬로 동작.** Codex의 Stop 훅 알림을 유지하고, Codex rollout 형식의 transcript에서도 마지막 사용자 프롬프트를 읽어 알림 본문에 쓴다(Claude Code 형식은 그대로). Notification 이벤트는 Codex 미지원이라 Codex에서는 권한·입력 대기 알림이 없다(`references/codex.md`).
 - 테스트용 `DDIRING_DRYRUN=1` 추가 — 발화 없이 알림 문구만 출력. setup.sh에 Codex 가드.
