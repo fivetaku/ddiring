@@ -10,6 +10,7 @@
 #   DDIRING_SOUND        /System/Library/Sounds/*.aiff (기본 Glass, macOS)
 #   DDIRING_HIDE_BODY=1  본문 숨김(프롬프트 대신 고정 문구 — 잠금화면/화면공유 프라이버시)
 #   DDIRING_DRYRUN=1     문구만 stdout에 출력하고 발화하지 않음 (테스트)
+#   DDIRING_TN_LIMIT     알림 도구를 기다리는 최대 초 (기본 60, macOS)
 #   DDIRING_DEBUG=1      실패 사유를 ${TMPDIR:-/tmp}/ddiring.log 에 기록
 # 관측: 마지막 발화 상태 1줄이 항상 ~/.cache/ddiring/last-notify 에 남는다
 
@@ -33,6 +34,17 @@ status() {
 
 EVENT="${1:-stop}"   # stop | notification
 INPUT=$(cat)
+
+# macOS의 Claude Code에서는 알림을 뒤로 떼고 훅을 바로 끝낸다. 컴퓨터가 바쁘거나 알림 도구가 멈추면
+# 훅 제한(10초)까지 턴 종료가 늦어지고, 제한에 걸리면 알림도 사라졌다.
+# 드라이런은 문구를 stdout으로 돌려줘야 하고, Codex는 떼어 낸 프로세스가 남는지 확인하지 못해 예전처럼 앞에서 돈다.
+if [ "$OS" = mac ] && [ "${DDIRING_DRYRUN:-0}" != 1 ] && [ -z "${DDIRING_DETACHED:-}" ]; then
+  case "$INPUT" in
+    */.codex/*|*/rollout-*) ;;
+    *) ( printf '%s' "$INPUT" | DDIRING_DETACHED=1 bash "$0" "$EVENT" ) </dev/null >/dev/null 2>&1 &
+       exit 0 ;;
+  esac
+fi
 
 PYBIN=""
 command -v python3 >/dev/null 2>&1 && PYBIN=python3
@@ -294,7 +306,8 @@ if [ "$OS" = mac ]; then
     elif [ -n "$BUNDLE" ]; then
       TN_ARGS+=( -activate "$BUNDLE" )
     fi
-    if "$TN" "${TN_ARGS[@]}" >/dev/null 2>&1; then
+    # 뒤로 떼면 훅 제한이 적용되지 않으므로, 멈춘 알림 도구가 남지 않게 여기서 시간을 제한한다.
+    if /usr/bin/perl -e 'alarm shift; exec @ARGV' "${DDIRING_TN_LIMIT:-60}" "$TN" "${TN_ARGS[@]}" >/dev/null 2>&1; then
       status "tn ok ($TN) proj=$PROJ app=$APP"
     else
       status "tn FAILED rc=$? ($TN) proj=$PROJ"; debug "terminal-notifier failed"
