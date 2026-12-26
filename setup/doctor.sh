@@ -153,7 +153,7 @@ emit "ever_presented=$EVER"
 FOCUS=unknown
 MIRRORPREF=unknown
 if [ -n "$PYBIN" ]; then
-  FOCUS=$("$PYBIN" - <<'PY' 2>/dev/null || echo unknown
+  FOCUS=$("$PYBIN" -I -X utf8 - <<'PY' 2>/dev/null || echo unknown
 import json, os
 p = os.path.expanduser("~/Library/DoNotDisturb/DB/Assertions.json")
 try:
@@ -170,7 +170,7 @@ for r in recs:
 print("active")
 PY
 )
-  MIRRORPREF=$("$PYBIN" - <<'PY' 2>/dev/null || echo unknown
+  MIRRORPREF=$("$PYBIN" -I -X utf8 - <<'PY' 2>/dev/null || echo unknown
 import plistlib, os
 p = os.path.expanduser("~/Library/Group Containers/group.com.apple.usernoted/"
                        "Library/Preferences/group.com.apple.usernoted.plist")

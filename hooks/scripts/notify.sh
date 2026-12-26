@@ -41,7 +41,7 @@ command -v python3 >/dev/null 2>&1 && PYBIN=python3
 if [ -n "$PYBIN" ]; then
   # shlex.quote로 감싼 단일 단어만 출력하므로 문자열 값으로는 셸 구문 삽입 불가.
   # 비문자열 타입(JSON 숫자/배열 등)은 빈 문자열로 강제해 부분 출력/예외를 막는다.
-  eval "$(printf '%s' "$INPUT" | "$PYBIN" -c '
+  eval "$(printf '%s' "$INPUT" | "$PYBIN" -I -X utf8 -c '
 import sys, json, shlex
 try: d = json.load(sys.stdin)
 except Exception: d = {}
@@ -125,7 +125,7 @@ if [ "$OS" = mac ]; then APP=$(detect_app_mac); else APP=$(detect_app_win); fi
 # ── 본문 70자 요약 (공백 정규화 + 제어문자 제거) ─────────────────
 clip_text() {
   if [ -n "$PYBIN" ]; then
-    printf '%s' "$1" | "$PYBIN" -c '
+    printf '%s' "$1" | "$PYBIN" -I -X utf8 -c '
 import sys
 t = "".join(ch for ch in sys.stdin.read() if ord(ch) >= 32 and ord(ch) != 127)
 t = " ".join(t.split())
@@ -140,7 +140,7 @@ sys.stdout.write(t[:70] + ("…" if len(t) > 70 else ""))
 if [ "$EVENT" = "notification" ] && [ -n "${NMSG:-}" ]; then
   TASK=$(clip_text "$NMSG")
 elif [ -n "$PYBIN" ]; then
-  TASK=$("$PYBIN" - "${TRANSCRIPT:-}" "${FULL_SID:-}" <<'PYEOF' 2>/dev/null
+  TASK=$("$PYBIN" -I -X utf8 - "${TRANSCRIPT:-}" "${FULL_SID:-}" <<'PYEOF' 2>/dev/null
 import sys, json, os
 path = sys.argv[1] if len(sys.argv) > 1 else ""
 sid = sys.argv[2] if len(sys.argv) > 2 else ""
